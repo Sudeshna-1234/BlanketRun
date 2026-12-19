@@ -1,68 +1,246 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101b2d">
-  <title>BlanketRun — Deliver warmth, together</title>
-  <link rel="stylesheet" href="styles.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101b2d">
+    <meta name="description" content="BlanketRun connects winter donations, volunteers and shelters to deliver warmth where it matters most.">
+    <title>BlanketRun — Deliver warmth, together</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
-  <div class="shell">
+<div class="shell">
+
     <aside class="sidebar">
-      <a class="brand" href="#"><span class="brand-mark">B</span><span>Blanket<span class="brand-light">Run</span><small>WINTER RELIEF NETWORK</small></span></a>
-      <div class="side-label">WORKSPACE</div>
-      <nav>
-        <a class="nav-item active" href="#overview">▦ <span>Overview</span></a>
-        <a class="nav-item" href="#bundles">▣ <span>Donation bundles</span></a>
-        <a class="nav-item" href="#shelters">⌂ <span>Shelters & needs</span></a>
-        <a class="nav-item" href="#matching">✳ <span>Smart matching</span></a>
-        <a class="nav-item" href="#activity">◷ <span>Activity log</span></a>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="winter-card"><div class="winter-icon">❄</div><strong>Warmth travels further together.</strong><p>Every blanket, every volunteer, every delivery matters.</p></div>
-        <div class="profile"><div class="avatar">V</div><div><strong id="user-label">Guest volunteer</strong><small id="auth-status">Not signed in</small></div></div>
-      </div>
+        <a class="brand" href="#overview">
+            <span class="brand-mark">B</span>
+            <span>
+                Blanket<span class="brand-light">Run</span>
+                <small>WINTER RELIEF NETWORK</small>
+            </span>
+        </a>
+
+        <div class="side-label">WORKSPACE</div>
+
+        <nav>
+            <a class="nav-item active" href="#overview">▦ <span>Overview</span></a>
+            <a class="nav-item" href="#bundles">▣ <span>Donation bundles</span></a>
+            <a class="nav-item" href="#shelters">⌂ <span>Shelters & needs</span></a>
+            <a class="nav-item" href="#matching">✳ <span>Smart matching</span></a>
+            <a class="nav-item" href="#activity">◷ <span>Activity log</span></a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="winter-card">
+                <div class="winter-icon">❄</div>
+                <strong>Warmth travels further together.</strong>
+                <p>Every blanket, every volunteer, every delivery matters.</p>
+            </div>
+
+            <div class="profile">
+                <div class="avatar">V</div>
+                <div>
+                    <strong id="user-label">Guest volunteer</strong>
+                    <small id="auth-status">Not signed in</small>
+                </div>
+            </div>
+        </div>
     </aside>
 
     <main class="main">
-      <header class="topbar">
-        <div><div class="eyebrow">WINTER RELIEF / SILIGURI</div><h1>Good day. <span>Let's make warmth happen.</span></h1></div>
-        <div class="top-actions"><span class="live-pill"><i></i> Backend workspace</span><button id="login-btn" class="btn btn-outline">Sign in</button><button id="logout-btn" class="btn btn-dark hidden">Sign out</button></div>
-      </header>
 
-      <section class="hero">
-        <div class="hero-copy"><div class="hero-kicker">A LITTLE WARMTH GOES A LONG WAY</div><h2>Connect donations<br>to <em>people who need them.</em></h2><p>One coordinated place for collection points, volunteers and shelters to move winter essentials where they matter most.</p><div class="hero-actions"><a class="btn btn-orange" href="#bundles">Explore bundles <span>→</span></a><a class="text-link" href="#shelters">View shelter needs</a></div></div>
-        <div class="hero-art" aria-hidden="true"><div class="sun"></div><div class="blanket blanket-back"></div><div class="blanket blanket-front"><span></span><span></span><span></span></div><div class="hero-stamp">WARMTH<br>IN MOTION</div></div>
-      </section>
+        <header class="topbar">
+            <div>
+                <div class="eyebrow">WINTER RELIEF / SILIGURI</div>
+                <h1>Good day. <span>Let's make warmth happen.</span></h1>
+            </div>
 
-      <section id="overview" class="section-head"><div><div class="eyebrow">LIVE OVERVIEW</div><h2>Relief at a glance</h2></div><button id="refresh-btn" class="btn btn-outline small">↻ Refresh data</button></section>
-      <section class="stats-grid">
-        <article class="stat-card"><div class="stat-top"><span>Total bundles</span><b class="stat-icon orange">▣</b></div><strong id="stat-total">—</strong><small>All registered bundles</small></article>
-        <article class="stat-card"><div class="stat-top"><span>Available</span><b class="stat-icon green">＋</b></div><strong id="stat-available">—</strong><small>Ready to be claimed</small></article>
-        <article class="stat-card"><div class="stat-top"><span>Delivered</span><b class="stat-icon blue">✓</b></div><strong id="stat-delivered">—</strong><small>Successfully delivered</small></article>
-        <article class="stat-card"><div class="stat-top"><span>Urgent shelters</span><b class="stat-icon red">!</b></div><strong id="stat-urgent">—</strong><small>Requiring priority support</small></article>
-      </section>
+            <div class="top-actions">
+                <span class="live-pill">
+                    <i></i> Backend workspace
+                </span>
+                <button id="login-btn" class="btn btn-outline">Sign in</button>
+                <button id="logout-btn" class="btn btn-dark hidden">Sign out</button>
+            </div>
+        </header>
 
-      <section class="content-grid">
-        <div id="bundles" class="panel">
-          <div class="panel-heading"><div><div class="eyebrow">TAKE ACTION</div><h2>Donation bundles</h2></div><span class="count-tag" id="bundle-count">Waiting for API</span></div>
-          <div id="bundle-list" class="bundle-list"><div class="empty-state"><div>▣</div><strong>Connect your backend</strong><p>Add your Lambda Function URL in <code>app.js</code> to load live bundles.</p></div></div>
-        </div>
-        <div id="shelters" class="panel needs-panel">
-          <div class="panel-heading"><div><div class="eyebrow">WHERE HELP IS NEEDED</div><h2>Shelter needs</h2></div></div>
-          <div id="shelter-list"><div class="empty-state compact"><strong>Waiting for shelter data</strong><p>Live shelter requirements will appear here.</p></div></div>
-          <div class="need-note"><span>✦</span><p><strong>Priority matters.</strong> Urgent shelters are highlighted so volunteers can coordinate support faster.</p></div>
-        </div>
-      </section>
+        <section class="hero">
+            <div class="hero-copy">
+                <div class="hero-kicker">A LITTLE WARMTH GOES A LONG WAY</div>
 
-      <section id="matching" class="panel matching-panel"><div class="panel-heading"><div><div class="eyebrow">SMART ALLOCATION</div><h2>Smart shelter matching</h2><p class="panel-sub">Suggested bundle-to-shelter allocations based on outstanding needs.</p></div><button id="match-btn" class="btn btn-dark small">Find matches →</button></div><div id="match-results" class="match-results"><span class="muted">Run matching to see recommendations.</span></div></section>
+                <h2>
+                    Connect donations<br>
+                    to <em>people who need them.</em>
+                </h2>
 
-      <section id="activity" class="panel activity-panel"><div class="panel-heading"><div><div class="eyebrow">TRANSPARENCY</div><h2>Recent activity</h2></div><span class="count-tag">Latest updates</span></div><div id="activity-list" class="activity-list"><div class="empty-state compact"><strong>No activity loaded</strong><p>Activity records will appear after connecting the API.</p></div></div></section>
-      <footer> <span>© 2026 BlanketRun</span><span>Built to move warmth, not paperwork.</span></footer>
+                <p>
+                    One coordinated place for collection points, volunteers
+                    and shelters to move winter essentials where they matter most.
+                </p>
+
+                <div class="hero-actions">
+                    <a class="btn btn-orange" href="#bundles">
+                        Explore bundles <span>→</span>
+                    </a>
+                    <a class="text-link" href="#shelters">View shelter needs</a>
+                </div>
+            </div>
+
+            <div class="hero-art" aria-hidden="true">
+                <div class="sun"></div>
+                <div class="blanket blanket-back"></div>
+                <div class="blanket blanket-front">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <div class="hero-stamp">WARMTH<br>IN MOTION</div>
+            </div>
+        </section>
+
+        <section id="overview" class="section-head">
+            <div>
+                <div class="eyebrow">LIVE OVERVIEW</div>
+                <h2>Relief at a glance</h2>
+            </div>
+
+            <button id="refresh-btn" class="btn btn-outline small">
+                ↻ Refresh data
+            </button>
+        </section>
+
+        <section class="stats-grid">
+            <article class="stat-card">
+                <div class="stat-top">
+                    <span>Total bundles</span>
+                    <b class="stat-icon orange">▣</b>
+                </div>
+                <strong id="stat-total">—</strong>
+                <small>All registered bundles</small>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-top">
+                    <span>Available</span>
+                    <b class="stat-icon green">＋</b>
+                </div>
+                <strong id="stat-available">—</strong>
+                <small>Ready to be claimed</small>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-top">
+                    <span>Delivered</span>
+                    <b class="stat-icon blue">✓</b>
+                </div>
+                <strong id="stat-delivered">—</strong>
+                <small>Successfully delivered</small>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-top">
+                    <span>Urgent shelters</span>
+                    <b class="stat-icon red">!</b>
+                </div>
+                <strong id="stat-urgent">—</strong>
+                <small>Requiring priority support</small>
+            </article>
+        </section>
+
+        <section class="content-grid">
+
+            <div id="bundles" class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <div class="eyebrow">TAKE ACTION</div>
+                        <h2>Donation bundles</h2>
+                    </div>
+                    <span class="count-tag" id="bundle-count">Loading bundles...</span>
+                </div>
+
+                <div id="bundle-list" class="bundle-list">
+                    <div class="empty-state">
+                        <div>▣</div>
+                        <strong>Waiting for donation data</strong>
+                        <p>Sign in and refresh to retrieve bundles from the BlanketRun API.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="shelters" class="panel needs-panel">
+                <div class="panel-heading">
+                    <div>
+                        <div class="eyebrow">WHERE HELP IS NEEDED</div>
+                        <h2>Shelter needs</h2>
+                    </div>
+                </div>
+
+                <div id="shelter-list">
+                    <div class="empty-state compact">
+                        <strong>Waiting for shelter data</strong>
+                        <p>Shelter requirements will appear after loading the dashboard.</p>
+                    </div>
+                </div>
+
+                <div class="need-note">
+                    <span>✦</span>
+                    <p>
+                        <strong>Priority matters.</strong>
+                        Urgent shelters are highlighted so volunteers can coordinate support faster.
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+        <section id="matching" class="panel matching-panel">
+            <div class="panel-heading">
+                <div>
+                    <div class="eyebrow">SMART ALLOCATION</div>
+                    <h2>Smart shelter matching</h2>
+                    <p class="panel-sub">
+                        Suggested bundle-to-shelter allocations based on outstanding needs.
+                    </p>
+                </div>
+
+                <button id="match-btn" class="btn btn-dark small">
+                    Find matches →
+                </button>
+            </div>
+
+            <div id="match-results" class="match-results">
+                <span class="muted">Sign in and run matching to see recommendations.</span>
+            </div>
+        </section>
+
+        <section id="activity" class="panel activity-panel">
+            <div class="panel-heading">
+                <div>
+                    <div class="eyebrow">TRANSPARENCY</div>
+                    <h2>Recent activity</h2>
+                </div>
+                <span class="count-tag">Latest updates</span>
+            </div>
+
+            <div id="activity-list" class="activity-list">
+                <div class="empty-state compact">
+                    <strong>No activity loaded</strong>
+                    <p>Activity records will appear after connecting to the API.</p>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <span>© 2026 BlanketRun</span>
+            <span>Built to move warmth, not paperwork.</span>
+        </footer>
+
     </main>
-  </div>
-  <div id="toast" class="toast" role="status"></div>
-  <script src="app.js"></script>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
 </body>
 </html>
