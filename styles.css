@@ -977,7 +977,225 @@ footer span {
   .stats-grid {
     grid-template-columns: 1fr 1fr;
   }
+/* =========================================
+   BLANKETRUN — SIDEBAR SCROLL & TOGGLE
+========================================= */
 
+/* Sidebar layout */
+.sidebar {
+  overflow: hidden;
+  transition: transform 0.3s ease, width 0.3s ease;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  margin-bottom: 35px;
+}
+
+.sidebar-header .brand {
+  margin: 0;
+}
+
+/* Independent sidebar scrolling */
+.side-nav {
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+  min-height: 0;
+  padding-right: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(183,227,106,.5) transparent;
+}
+
+.side-nav::-webkit-scrollbar {
+  width: 5px;
+}
+
+.side-nav::-webkit-scrollbar-thumb {
+  background: rgba(183,227,106,.5);
+  border-radius: 10px;
+}
+
+/* Sidebar bottom remains visible */
+.sidebar-bottom {
+  flex-shrink: 0;
+}
+
+/* Header controls */
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.sidebar-toggle,
+.sidebar-close {
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  border-radius: 10px;
+  transition: .2s ease;
+}
+
+.sidebar-toggle {
+  width: 42px;
+  height: 42px;
+  background: white;
+  color: var(--forest);
+  border: 1px solid var(--line);
+}
+
+.sidebar-toggle:hover {
+  background: var(--lime);
+}
+
+.sidebar-close {
+  display: none;
+  width: 34px;
+  height: 34px;
+  background: rgba(255,255,255,.1);
+  color: white;
+}
+
+/* Main content animation */
+.main {
+  transition: margin-left .3s ease;
+}
+
+/* Desktop sidebar closed */
+body.sidebar-collapsed .sidebar {
+  transform: translateX(-100%);
+}
+
+body.sidebar-collapsed .main {
+  margin-left: 0;
+}
+
+/* Mobile backdrop */
+.sidebar-backdrop {
+  display: none;
+}
+
+/* =========================================
+   MOBILE SIDEBAR
+========================================= */
+
+@media (max-width: 760px) {
+
+  .sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: min(290px, 85vw) !important;
+    height: 100dvh !important;
+    padding: 22px 18px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: none !important;
+    overflow: hidden !important;
+    transform: translateX(-100%);
+    z-index: 1001;
+    box-shadow: 15px 0 40px rgba(0,0,0,.18);
+  }
+
+  .sidebar-header {
+    margin-bottom: 30px;
+  }
+
+  .sidebar-header .brand {
+    margin: 0;
+  }
+
+  .sidebar-close {
+    display: grid;
+  }
+
+  .side-label {
+    display: block !important;
+    flex-shrink: 0;
+  }
+
+  .side-nav {
+    display: grid !important;
+    gap: 7px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .sidebar-bottom {
+    display: block !important;
+    margin-top: 15px !important;
+    flex-shrink: 0;
+  }
+
+  .sidebar-note,
+  .profile-mini {
+    display: block !important;
+  }
+
+  .profile-mini {
+    display: flex !important;
+  }
+
+  .sidebar-bottom .btn {
+    width: 100% !important;
+    margin-bottom: 7px;
+  }
+
+  /* Open sidebar */
+  body.mobile-sidebar-open .sidebar {
+    transform: translateX(0);
+  }
+
+  /* Backdrop */
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,25,17,.55);
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s ease, visibility .3s ease;
+  }
+
+  body.mobile-sidebar-open .sidebar-backdrop {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* Main content always full width on mobile */
+  .main {
+    margin-left: 0 !important;
+  }
+
+  body.sidebar-collapsed .main {
+    margin-left: 0 !important;
+  }
+
+}
+
+/* Small screen adjustments */
+@media (max-width: 390px) {
+
+  .sidebar {
+    width: 85vw !important;
+  }
+
+  .topbar-left {
+    gap: 9px;
+  }
+
+  .sidebar-toggle {
+    width: 37px;
+    height: 37px;
+  }
+
+}
   .stat-card small {
     font-size: 9px;
   }
