@@ -368,3 +368,283 @@ async function startApp(){
 }
 
 startApp();
+/* =========================================
+   BLANKETRUN — SIDEBAR CONTROLS
+========================================= */
+
+(function setupSidebar() {
+  const toggle = $("sidebar-toggle");
+  const close = $("sidebar-close");
+  const backdrop = $("sidebar-backdrop");
+
+  function isMobile() {
+    return window.innerWidth <= 760;
+  }
+
+  function openSidebar() {
+    if (isMobile()) {
+      document.body.classList.add("mobile-sidebar-open");
+    } else {
+      document.body.classList.remove("sidebar-collapsed");
+    }
+    toggle?.setAttribute("aria-expanded", "true");
+  }
+
+  function closeSidebar() {
+    document.body.classList.remove("mobile-sidebar-open");
+
+    if (!isMobile()) {
+      document.body.classList.add("sidebar-collapsed");
+    }
+
+    toggle?.setAttribute("aria-expanded", "false");
+  }
+
+  toggle?.addEventListener("click", () => {
+    if (isMobile()) {
+      document.body.classList.toggle("mobile-sidebar-open");
+      toggle.setAttribute(
+        "aria-expanded",
+        document.body.classList.contains("mobile-sidebar-open")
+      );
+    } else {
+      document.body.classList.toggle("sidebar-collapsed");
+      toggle.setAttribute(
+        "aria-expanded",
+        !document.body.classList.contains("sidebar-collapsed")
+      );
+    }
+  });
+
+  close?.addEventListener("click", closeSidebar);
+  backdrop?.addEventListener("click", closeSidebar);
+
+  document.querySelectorAll(".nav-link").forEach(link => {
+    link.addEventListener("click", () => {
+      if (isMobile()) closeSidebar();
+    });
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeSidebar();
+  });
+
+  window.addEventListener("resize", () => {
+    if (!isMobile()) {
+      document.body.classList.remove("mobile-sidebar-open");
+    }
+  });
+})();
+
+
+/* =========================================
+   BLANKETRUN — ADMIN USER APPROVAL SYSTEM
+========================================= */
+
+// Replace the original admin workspace with this expanded version.
+function renderAdmin(area) {
+  area.innerHTML = `
+    <div class="panel">
+      <span class="eyebrow">ADMIN WORKSPACE</span>
+      <h2>User approval management</h2>
+      <p class="panel-sub">
+        Review new account requests and approve or reject access.
+      </p>
+
+      <button class="btn btn-primary" id="pending-load">
+        Load pending users
+      </button>
+
+      <div id="pending-users-list" class="shelter-list"
+           style="margin-top:15px"></div>
+    </div>
+
+    <div class="panel" style="margin-top:20px">
+      <span class="eyebrow">SUPPORT</span>
+      <h2>Support request management</h2>
+      <p class="panel-sub">
+        Review incoming questions, problems and complaints.
+      </p>
+
+      <button class="btn btn-primary" id="support-load">
+        Load support requests
+      </button>
+
+      <div id="support-list" class="shelter-list"
+           style="margin-top:15px"></div>
+    </div>
+  `;
+
+  $("pending-load").onclick = loadPendingUsers;
+  $("support-load").onclick = loadSupportRequests;
+
+  loadPendingUsers();
+}
+
+
+// Load accounts waiting for admin approval.
+async function loadPendingUsers() {
+  const box = $("pending-users-list");
+  if (!box) return;
+
+  box.innerHTML = '<p class="muted">Loading pending accounts…</p>';
+
+  try {
+    const result = await api("getPendingUsers", "GET");
+    const users = result.users || [];
+
+    if (!users.length) {
+      box.innerHTML =
+        '<div class="empty-state">No pending account requests.</div>';
+      return;
+    }
+
+    box.innerHTML = users.map(user => {
+      const id = user.userId || "";
+      const requestedRole = user.requestedRole || "volunteer";
+
+      return `
+        <article class="need-row">
+          <strong>${escapeHTML(user.name || "New user")}</strong>
+
+          <small>Email: ${escapeHTML(user.email || "Not provided")}</small>
+          <small>Requested role: ${escapeHTML(requestedRole)}</small>
+          <small>User ID: ${escapeHTML(id)}</small>
+
+          <label style="display:block;margin-top:12px">
+            Account role
+            <select class="approval-role"
+                    data-user="${escapeHTML(id)}">
+              <option value="volunteer"
+                ${requestedRole === "volunteer" ? "selected" : ""}>
+                Volunteer
+              </option>
+              <option value="shelter"
+                ${requestedRole === "shelter" ? "selected" : ""}>
+                Shelter
+              </option>
+              <option value="collection_point"
+                ${requestedRole === "collection_point" ? "selected" : ""}>
+                Collection Point
+              </option>
+            </select>
+          </label>
+
+          <label style="display:block;margin-top:10px">
+            Shelter ID (required for shelter accounts)
+            <input class="approval-shelter"
+                   data-user="${escapeHTML(id)}"
+                   value="${escapeHTML(user.shelterId || "")}"
+                   placeholder="Enter shelter ID">
+          </label>
+
+          <label style="display:block;margin-top:10px">
+            Collection Point ID (required for collection point accounts)
+            <input class="approval-point"
+                   data-user="${escapeHTML(id)}"
+                   value="${escapeHTML(user.pointId || "")}"
+                   placeholder="Enter collection point ID">
+          </label>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+            <button class="btn btn-primary approve-user"
+                    data-id="${escapeHTML(id)}">
+              Approve
+            </button>
+
+            <button class="btn btn-outline reject-user"
+                    data-id="${escapeHTML(id)}">
+              Reject
+            </button>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    box.querySelectorAll(".approve-user").forEach(button => {
+      button.onclick = async () => {
+        const id = button.dataset.id;
+        const role = box.querySelector(
+          `.approval-role[data-user="${CSS.escape(id)}"]`
+        ).value;
+
+        const shelterId = box.querySelector(
+          `.approval-shelter[data-user="${CSS.escape(id)}"]`
+        ).value.trim();
+
+        const pointId = box.querySelector(
+          `.approval-point[data-user="${CSS.escape(id)}"]`
+        ).value.trim();
+
+        if (role === "shelter" && !shelterId) {
+          toast("Enter the shelter ID before approving.");
+          return;
+        }
+
+        if (role === "collection_point" && !pointId) {
+          toast("Enter the collection point ID before approving.");
+          return;
+        }
+
+        if (!confirm("Approve this user's account?")) return;
+
+        button.disabled = true;
+
+        try {
+          const payload = {
+            userId: id,
+            role: role,
+            status: "active"
+          };
+
+          if (role === "shelter") payload.shelterId = shelterId;
+          if (role === "collection_point") payload.pointId = pointId;
+
+          await api("approveUser", "POST", payload);
+
+          toast("User approved successfully.");
+          await loadPendingUsers();
+        } catch (error) {
+          toast(error.message);
+          button.disabled = false;
+        }
+      };
+    });
+
+    box.querySelectorAll(".reject-user").forEach(button => {
+      button.onclick = async () => {
+        const id = button.dataset.id;
+
+        if (!confirm("Are you sure you want to reject this request?")) {
+          return;
+        }
+
+        const reason = prompt(
+          "Optional rejection reason:",
+          ""
+        );
+
+        if (reason === null) return;
+
+        button.disabled = true;
+
+        try {
+          await api("rejectUser", "POST", {
+            userId: id,
+            rejectionReason: reason
+          });
+
+          toast("Account request rejected.");
+          await loadPendingUsers();
+        } catch (error) {
+          toast(error.message);
+          button.disabled = false;
+        }
+      };
+    });
+
+  } catch (error) {
+    box.innerHTML =
+      `<div class="empty-state">${escapeHTML(error.message)}</div>`;
+  }
+}
