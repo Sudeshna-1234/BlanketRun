@@ -93,9 +93,23 @@ function showAccessRequest(){
 function showPendingStatus(){
  const a=getWorkspace();
  a.innerHTML=`<div class="panel"><span class="eyebrow">ACCOUNT STATUS</span><h2>Your account is awaiting approval</h2><p class="panel-sub">An administrator must activate your account before you can use the dashboard.</p><button class="btn btn-outline" id="check-profile">Check status again</button></div>`;
- $("check-profile").onclick=refresh;
-}
+ $("check-profile").onclick=async()=>{
+ const button=$("check-profile");
+ button.disabled=true;
+ button.textContent="Checking status...";
 
+ try{
+  await refresh();
+  toast("Account status checked successfully.");
+ }catch(e){
+  toast("Status check failed: "+e.message);
+ }finally{
+  if($("check-profile")){
+   $("check-profile").disabled=false;
+   $("check-profile").textContent="Check status again";
+  }
+ }
+};
 async function loadProfile(){
  const r=await api("getMyProfile");
  if(!r.registered){
