@@ -92,37 +92,55 @@ function showAccessRequest(){
 
 function showPendingStatus(){
  const a=getWorkspace();
- a.innerHTML=`<div class="panel"><span class="eyebrow">ACCOUNT STATUS</span><h2>Your account is awaiting approval</h2><p class="panel-sub">An administrator must activate your account before you can use the dashboard.</p><button class="btn btn-outline" id="check-profile">Check status again</button></div>`;
- $("check-profile").onclick=async()=>{
- const button=$("check-profile");
- button.disabled=true;
- button.textContent="Checking status...";
 
- try{
-  await refresh();
-  toast("Account status checked successfully.");
- }catch(e){
-  toast("Status check failed: "+e.message);
- }finally{
-  if($("check-profile")){
-   $("check-profile").disabled=false;
-   $("check-profile").textContent="Check status again";
+ a.innerHTML=`
+ <div class="panel">
+  <span class="eyebrow">ACCOUNT STATUS</span>
+  <h2>Your account is awaiting approval</h2>
+  <p id="approval-message" class="panel-sub">
+   Your request is waiting for administrator approval.
+  </p>
+  <button class="btn btn-primary" id="check-profile">
+   Check status again
+  </button>
+ </div>`;
+
+ $("check-profile").onclick=async()=>{
+  const button=$("check-profile");
+  const message=$("approval-message");
+
+  button.disabled=true;
+  button.textContent="Checking...";
+
+  try{
+   const result=await api("getMyProfile","POST");
+
+   if(!result.registered){
+    showAccessRequest();
+    toast("No access request found.");
+    return;
+   }
+
+   currentProfile=result.profile;
+
+   if(currentProfile.status==="active"){
+    toast("Your account has been approved!");
+    await refresh();
+   }else{
+    message.textContent="Your account is still pending approval. Please check again later.";
+    toast("Your account is still pending.");
+   }
+
+  }catch(error){
+   message.textContent="Could not check status: "+error.message;
+   toast(error.message);
+  }finally{
+   if($("check-profile")){
+    $("check-profile").disabled=false;
+    $("check-profile").textContent="Check status again";
+   }
   }
- }
-};
-async function loadProfile(){
- const r=await api("getMyProfile");
- if(!r.registered){
-  currentProfile=null;
-  showAccessRequest();
-  return false;
- }
- currentProfile=r.profile;
- if(currentProfile.status!=="active"){
-  showPendingStatus();
-  return false;
- }
- return true;
+ };
 }
 
 function renderRoleWorkspace(){
