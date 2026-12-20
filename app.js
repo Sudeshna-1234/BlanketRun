@@ -1,6 +1,4 @@
-// ============================================
-// BLANKETRUN — FRONTEND / BACKEND CONNECTION
-// ============================================
+// BlanketRun frontend — Cognito PKCE + AWS API
 
 const CONFIG = {
   API_URL: "https://nbre7nz8x9.execute-api.ap-southeast-2.amazonaws.com/",
@@ -13,42 +11,39 @@ const CONFIG = {
 const $ = id => document.getElementById(id);
 
 let currentProfile = null;
+
 let boardData = {
   points: [],
   shelters: [],
   bundles: []
 };
 
-// ============================================
-// HELPERS
-// ============================================
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
+function escapeHTML(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#039;"
-  })[char]);
+  }[c]));
 }
 
 function toast(message) {
-  const element = $("toast");
-  if (!element) return;
+  const el = $("toast");
+  if (!el) return;
 
-  element.textContent = message;
-  element.classList.add("show");
+  el.textContent = message;
+  el.classList.add("show");
 
   clearTimeout(toast.timer);
+
   toast.timer = setTimeout(() => {
-    element.classList.remove("show");
+    el.classList.remove("show");
   }, 3500);
 }
 
-function setText(id, value) {
-  const element = $(id);
-  if (element) element.textContent = value ?? "—";
+function setText(id, v) {
+  if ($(id)) $(id).textContent = v ?? "—";
 }
 
 function getRole() {
@@ -63,42 +58,42 @@ function isVolunteer() {
   return getRole() === "volunteer";
 }
 
-// ============================================
-// COGNITO PKCE AUTHENTICATION
-// ============================================
-
-function randomString(length = 64) {
+function randomString(n = 64) {
   const chars =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
 
-  const values = crypto.getRandomValues(new Uint8Array(length));
+  const v = crypto.getRandomValues(new Uint8Array(n));
 
-  return Array.from(values, value =>
-    chars[value % chars.length]
-  ).join("");
+  return Array.from(v, x => chars[x % chars.length]).join("");
 }
 
-async function sha256(value) {
-  const data = new TextEncoder().encode(value);
-  return crypto.subtle.digest("SHA-256", data);
+async function sha256(v) {
+  return crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(v)
+  );
 }
 
-function base64URL(buffer) {
-  return btoa(String.fromCharCode(...new Uint8Array(buffer)))
+function base64URL(b) {
+  return btoa(
+    String.fromCharCode(...new Uint8Array(b))
+  )
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=/g, "");
 }
 
+// LOGIN
+
 async function login() {
-  const verifier = randomString(64);
+  const verifier = randomString();
   const challenge = base64URL(await sha256(verifier));
   const state = randomString(32);
 
   sessionStorage.setItem("pkce_verifier", verifier);
   sessionStorage.setItem("oauth_state", state);
 
-  const params = new URLSearchParams({
+  const p = new URLSearchParams({
     response_type: "code",
     client_id: CONFIG.CLIENT_ID,
     redirect_uri: CONFIG.REDIRECT_URI,
@@ -108,27 +103,29 @@ async function login() {
     state
   });
 
-  window.location.href =
-    `${CONFIG.COGNITO_DOMAIN}/oauth2/authorize?${params}`;
+  location.href =
+    `${CONFIG.COGNITO_DOMAIN}/oauth2/authorize?${p}`;
 }
 
 async function handleCallback() {
-  const params = new URLSearchParams(window.location.search);
-  const code = params.get("code");
+  const p = new URLSearchParams(location.search);
+  const code = p.get("code");
 
   if (!code) return;
 
-  const returnedState = params.get("state");
-  const savedState = sessionStorage.getItem("oauth_state");
+  const state = p.get("state");
 
-  if (!returnedState || returnedState !== savedState) {
-    throw new Error("Login security check failed. Please sign in again.");
+  if (
+    !state ||
+    state !== sessionStorage.getItem("oauth_state")
+  ) {
+    throw Error("Login security check failed. Please sign in again.");
   }
 
   const verifier = sessionStorage.getItem("pkce_verifier");
 
   if (!verifier) {
-    throw new Error("Login session expired. Please sign in again.");
+    throw Error("Login session expired. Please sign in again.");
   }
 
   const body = new URLSearchParams({
@@ -139,7 +136,7 @@ async function handleCallback() {
     code_verifier: verifier
   });
 
-  const response = await fetch(
+  const r = await fetch(
     `${CONFIG.COGNITO_DOMAIN}/oauth2/token`,
     {
       method: "POST",
@@ -150,22 +147,22 @@ async function handleCallback() {
     }
   );
 
-  const tokens = await response.json();
+  const t = await r.json();
 
-  if (!response.ok || !tokens.access_token) {
-    throw new Error(tokens.error_description || "Login failed.");
+  if (!r.ok || !t.access_token) {
+    throw Error(t.error_description || "Login failed.");
   }
 
-  localStorage.setItem("access_token", tokens.access_token);
+  localStorage.setItem("access_token", t.access_token);
 
-  if (tokens.id_token) {
-    localStorage.setItem("id_token", tokens.id_token);
+  if (t.id_token) {
+    localStorage.setItem("id_token", t.id_token);
   }
 
   sessionStorage.removeItem("pkce_verifier");
   sessionStorage.removeItem("oauth_state");
 
-  window.history.replaceState({}, document.title, "/");
+  history.replaceState({}, document.title, "/");
 }
 
 function logout() {
@@ -174,49 +171,40 @@ function logout() {
 
   currentProfile = null;
 
-  const params = new URLSearchParams({
+  const p = new URLSearchParams({
     client_id: CONFIG.CLIENT_ID,
     logout_uri: CONFIG.LOGOUT_URI
   });
 
-  window.location.href =
-    `${CONFIG.COGNITO_DOMAIN}/logout?${params}`;
+  location.href = `${CONFIG.COGNITO_DOMAIN}/logout?${p}`;
 }
 
-// ============================================
-// API CONNECTION
-// ============================================
+// AWS API
 
 async function api(action, method = "POST", extra = {}) {
   const token = localStorage.getItem("access_token");
 
   if (!token) {
-    throw new Error("Please sign in first.");
+    throw Error("Please sign in first.");
   }
 
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    "Content-Type": "application/json"
+  const options = {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    }
   };
 
   let url = CONFIG.API_URL;
-  const options = {
-    method,
-    headers
-  };
 
   if (method === "GET") {
-    const params = new URLSearchParams({
+    url += `?${new URLSearchParams({
       action,
       ...Object.fromEntries(
-        Object.entries(extra).map(([key, value]) => [
-          key,
-          String(value)
-        ])
+        Object.entries(extra).map(([k, v]) => [k, String(v)])
       )
-    });
-
-    url += `?${params}`;
+    })}`;
   } else {
     options.body = JSON.stringify({
       action,
@@ -224,49 +212,155 @@ async function api(action, method = "POST", extra = {}) {
     });
   }
 
-  let response;
+  let r;
 
   try {
-    response = await fetch(url, options);
-  } catch (error) {
-    console.error("API network error:", error);
+    r = await fetch(url, options);
+  } catch (e) {
+    console.error(e);
 
-    throw new Error(
-      "Cannot connect to the API. Check the AWS API Gateway CORS configuration."
+    throw Error(
+      "Cannot connect to BlanketRun API. Please check your internet connection."
     );
   }
 
-  let result;
+  let data;
 
   try {
-    result = await response.json();
+    data = await r.json();
   } catch {
-    throw new Error("The API returned an invalid response.");
+    throw Error("The API returned an invalid response.");
   }
 
-  if (!response.ok || result.success === false) {
-    throw new Error(
-      result.message || `API request failed (${response.status}).`
+  if (!r.ok || data.success === false) {
+    throw Error(
+      data.message || `API request failed (${r.status}).`
     );
   }
 
-  return result;
+  return data;
 }
 
-// ============================================
-// PROFILE AND ACCOUNT STATUS
-// ============================================
+// WORKSPACE
+
+function getWorkspace() {
+  let el = $("role-workspace");
+
+  if (!el) {
+    el = document.createElement("section");
+    el.id = "role-workspace";
+
+    $("activity")?.insertAdjacentElement("afterend", el);
+  }
+
+  return el;
+}
+
+function showAccessRequest() {
+  const area = getWorkspace();
+
+  area.innerHTML = `
+    <div class="panel">
+      <span class="eyebrow">JOIN BLANKETRUN</span>
+
+      <h2>Request account access</h2>
+
+      <p class="panel-sub">
+        Choose the account type you need.
+        An administrator must approve your request.
+      </p>
+
+      <form id="access-form" class="action-form">
+
+        <label>
+          Your name
+          <input name="name" required placeholder="Enter your name">
+        </label>
+
+        <label>
+          Requested role
+          <select name="requestedRole">
+            <option value="volunteer">Volunteer</option>
+            <option value="shelter">Shelter</option>
+            <option value="collection_point">Collection point</option>
+          </select>
+        </label>
+
+        <label>
+          Shelter ID (if applicable)
+          <input name="shelterId" placeholder="Enter shelter ID">
+        </label>
+
+        <label>
+          Collection point ID (if applicable)
+          <input name="pointId" placeholder="Enter point ID">
+        </label>
+
+        <button class="btn btn-primary">
+          Submit access request
+        </button>
+
+      </form>
+    </div>
+  `;
+
+  $("access-form").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const f = new FormData(e.target);
+
+    try {
+      await api("requestAccess", "POST", {
+        name: f.get("name"),
+        requestedRole: f.get("requestedRole"),
+        shelterId: f.get("shelterId"),
+        pointId: f.get("pointId")
+      });
+
+      toast("Access request submitted.");
+      e.target.reset();
+
+    } catch (err) {
+      toast(err.message);
+    }
+  });
+}
+
+function showPendingStatus() {
+  const a = getWorkspace();
+
+  a.innerHTML = `
+    <div class="panel">
+
+      <span class="eyebrow">ACCOUNT STATUS</span>
+
+      <h2>Your account is awaiting approval</h2>
+
+      <p class="panel-sub">
+        An administrator must activate your account
+        before you can use the dashboard.
+      </p>
+
+      <button class="btn btn-outline" id="check-profile">
+        Check status again
+      </button>
+
+    </div>
+  `;
+
+  $("check-profile").onclick = refresh;
+}
 
 async function loadProfile() {
-  const result = await api("getMyProfile");
+  const r = await api("getMyProfile");
 
-  if (!result.registered) {
+  if (!r.registered) {
     currentProfile = null;
     showAccessRequest();
     return false;
   }
 
-  currentProfile = result.profile;
+  currentProfile = r.profile;
 
   if (currentProfile.status !== "active") {
     showPendingStatus();
@@ -276,243 +370,177 @@ async function loadProfile() {
   return true;
 }
 
-function showAccessRequest() {
-  const area = getWorkspace();
-
-  area.innerHTML = `
-    <div class="panel">
-      <div class="eyebrow">JOIN BLANKETRUN</div>
-      <h2>Request account access</h2>
-      <p class="panel-sub">
-        Select the role you want to register for.
-        An administrator must approve your request.
-      </p>
-
-      <form id="access-form" class="action-form">
-        <label>Your name
-          <input name="name" required placeholder="Enter your name">
-        </label>
-
-        <label>Requested role
-          <select name="requestedRole" required>
-            <option value="volunteer">Volunteer</option>
-            <option value="shelter">Shelter</option>
-            <option value="collection_point">Collection point</option>
-          </select>
-        </label>
-
-        <label>Shelter ID (for shelter accounts)
-          <input name="shelterId" placeholder="Optional">
-        </label>
-
-        <label>Collection point ID (for collection point accounts)
-          <input name="pointId" placeholder="Optional">
-        </label>
-
-        <button class="btn btn-orange" type="submit">
-          Submit access request
-        </button>
-      </form>
-    </div>
-  `;
-
-  $("access-form").addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const form = new FormData(event.target);
-
-    try {
-      await api("requestAccess", "POST", {
-        name: form.get("name"),
-        requestedRole: form.get("requestedRole"),
-        shelterId: form.get("shelterId"),
-        pointId: form.get("pointId")
-      });
-
-      toast("Access request submitted successfully.");
-      await refresh();
-    } catch (error) {
-      toast(error.message);
-    }
-  });
-}
-
-function showPendingStatus() {
-  const area = getWorkspace();
-
-  area.innerHTML = `
-    <div class="panel">
-      <div class="eyebrow">ACCOUNT STATUS</div>
-      <h2>Your request is awaiting approval</h2>
-      <p class="panel-sub">
-        Your account has been registered. An administrator
-        must activate it before you can use the dashboard.
-      </p>
-      <button class="btn btn-outline" id="check-profile">
-        Check status again
-      </button>
-    </div>
-  `;
-
-  $("check-profile").addEventListener("click", refresh);
-}
-
-// ============================================
-// DYNAMIC WORKSPACE
-// ============================================
-
-function getWorkspace() {
-  let area = $("role-workspace");
-
-  if (!area) {
-    area = document.createElement("section");
-    area.id = "role-workspace";
-
-    const hero = document.querySelector(".hero");
-
-    if (hero) {
-      hero.insertAdjacentElement("afterend", area);
-    } else {
-      document.querySelector(".main")?.prepend(area);
-    }
-  }
-
-  return area;
-}
+// ROLE WORKSPACES
 
 function renderRoleWorkspace() {
   const role = getRole();
   const area = getWorkspace();
 
-  setText("user-label", currentProfile?.name || "BlanketRun user");
-  setText("auth-status", role.replace("_", " "));
+  setText(
+    "user-label",
+    currentProfile?.name || "BlanketRun user"
+  );
+
+  setText(
+    "auth-status",
+    role.replaceAll("_", " ")
+  );
 
   if (role === "collection_point") {
-    renderCollectionPointTools(area);
+    renderCollectionPoint(area);
+
   } else if (role === "volunteer") {
-    renderVolunteerTools(area);
+    renderVolunteer(area);
+
   } else if (role === "shelter") {
-    renderShelterTools(area);
+    renderShelter(area);
+
   } else if (role === "admin") {
-    renderAdminTools(area);
+    renderAdmin(area);
+
   } else {
     area.innerHTML = "";
   }
 }
 
-// ============================================
 // COLLECTION POINT
-// ============================================
 
-function renderCollectionPointTools(area) {
+function renderCollectionPoint(area) {
   area.innerHTML = `
     <div class="panel">
-      <div class="panel-heading">
-        <div>
-          <div class="eyebrow">COLLECTION POINT</div>
-          <h2>Manage donations</h2>
-        </div>
-      </div>
+
+      <span class="eyebrow">COLLECTION POINT</span>
+
+      <h2>Manage donations</h2>
 
       <div id="inventory-box">
-        <p class="muted">Loading inventory...</p>
+        <p class="muted">Loading inventory…</p>
       </div>
 
       <form id="bundle-form" class="action-form">
-        <h3>Create donation bundle</h3>
 
-        <label>Blankets
+        <h3>Create a donation bundle</h3>
+
+        <label>
+          Blankets
           <input type="number" name="blankets" min="1" required>
         </label>
 
-        <label>Jackets
-          <input type="number" name="jackets" min="0" required>
+        <label>
+          Jackets
+          <input type="number" name="jackets" min="0" value="0" required>
         </label>
 
-        <label>Notes
-          <input name="notes" placeholder="Optional notes">
+        <label>
+          Notes
+          <input name="notes" placeholder="Optional details">
         </label>
 
-        <button class="btn btn-orange">Create bundle</button>
+        <button class="btn btn-primary">
+          Create bundle
+        </button>
+
       </form>
+
     </div>
   `;
 
   loadInventory();
 
-  $("bundle-form").addEventListener("submit", async event => {
-    event.preventDefault();
+  $("bundle-form").onsubmit = async e => {
+    e.preventDefault();
 
-    const form = new FormData(event.target);
+    const f = new FormData(e.target);
 
     try {
       await api("createBundle", "POST", {
-        blankets: Number(form.get("blankets")),
-        jackets: Number(form.get("jackets")),
-        notes: form.get("notes")
+        blankets: Number(f.get("blankets")),
+        jackets: Number(f.get("jackets")),
+        notes: f.get("notes")
       });
 
       toast("Donation bundle created.");
-      event.target.reset();
+
+      e.target.reset();
+
       await refresh();
-      await loadInventory();
-    } catch (error) {
-      toast(error.message);
+
+    } catch (err) {
+      toast(err.message);
     }
-  });
+  };
 }
 
 async function loadInventory() {
   const box = $("inventory-box");
+
   if (!box) return;
 
   try {
-    const result = await api("getPointInventory", "GET");
-
-    const inventory = result.inventory || {};
+    const r = await api("getPointInventory", "GET");
+    const i = r.inventory || {};
 
     box.innerHTML = `
-      <div class="stats-grid">
-        <article class="stat-card">
-          <span>Blankets available</span>
-          <strong>${escapeHTML(inventory.blanketsAvailable ?? 0)}</strong>
-        </article>
-        <article class="stat-card">
-          <span>Jackets available</span>
-          <strong>${escapeHTML(inventory.jacketsAvailable ?? 0)}</strong>
-        </article>
+      <div class="inventory-grid">
+
+        <div class="inventory-tile">
+          <small>Blankets available</small>
+          <b>${escapeHTML(i.blanketsAvailable ?? 0)}</b>
+        </div>
+
+        <div class="inventory-tile">
+          <small>Jackets available</small>
+          <b>${escapeHTML(i.jacketsAvailable ?? 0)}</b>
+        </div>
+
       </div>
     `;
-  } catch (error) {
-    box.innerHTML = `<p class="muted">${escapeHTML(error.message)}</p>`;
+
+  } catch (e) {
+    box.innerHTML = `
+      <p class="muted">${escapeHTML(e.message)}</p>
+    `;
   }
 }
 
-// ============================================
 // VOLUNTEER
-// ============================================
 
-function renderVolunteerTools(area) {
+function renderVolunteer(area) {
+  const options = boardData.shelters.map(s => `
+    <option value="${escapeHTML(s.shelterId || s.id)}">
+      ${escapeHTML(s.name || s.shelterId || s.id)}
+      ${s.area ? " — " + escapeHTML(s.area) : ""}
+    </option>
+  `).join("");
+
   area.innerHTML = `
     <div class="panel">
-      <div class="eyebrow">VOLUNTEER WORKSPACE</div>
+
+      <span class="eyebrow">VOLUNTEER WORKSPACE</span>
+
       <h2>Delivery actions</h2>
+
       <p class="panel-sub">
-        Claim available bundles, collect them and confirm delivery.
+        Use a bundle ID from the list above.
+        Select the shelter before claiming.
       </p>
 
-      <div id="volunteer-actions" class="action-form">
-        <label>Bundle ID
-          <input id="action-bundle-id" placeholder="Enter bundle ID">
+      <div class="action-form">
+
+        <label>
+          Bundle ID
+          <input id="action-bundle-id" placeholder="Paste bundle ID">
         </label>
 
-        <label>Shelter
+        <label>
+          Delivery shelter
           <select id="action-shelter-id">
-            <option value="">Choose shelter</option>
+            <option value="">Choose a shelter</option>
+            ${options}
           </select>
         </label>
 
-        <button class="btn btn-orange" id="claim-action">
+        <button class="btn btn-primary" id="claim-action">
           Claim bundle
         </button>
 
@@ -520,8 +548,9 @@ function renderVolunteerTools(area) {
           Mark picked up
         </button>
 
-        <label>Handover code
-          <input id="handover-code" placeholder="Enter handover code">
+        <label>
+          Handover code
+          <input id="handover-code" inputmode="numeric" placeholder="Enter code from shelter">
         </label>
 
         <button class="btn btn-dark" id="deliver-action">
@@ -531,338 +560,485 @@ function renderVolunteerTools(area) {
         <button class="btn btn-outline" id="release-action">
           Release claim
         </button>
+
       </div>
+
     </div>
   `;
 
-  const select = $("action-shelter-id");
-
-  boardData.shelters.forEach(shelter => {
-    const option = document.createElement("option");
-    option.value = shelter.shelterId || shelter.id;
-    option.textContent = shelter.name || option.value;
-    select.appendChild(option);
-  });
-
-  $("claim-action").addEventListener("click", async () => {
+  $("claim-action").onclick = async () => {
     try {
       await api("claimBundle", "POST", {
         bundleId: $("action-bundle-id").value.trim(),
         shelterId: $("action-shelter-id").value
       });
 
-      toast("Bundle claimed successfully.");
-      await refresh();
-    } catch (error) {
-      toast(error.message);
-    }
-  });
+      toast("Bundle claimed. Coordinate collection with the shelter.");
 
-  $("pickup-action").addEventListener("click", async () => {
+      await refresh();
+
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+
+  $("pickup-action").onclick = async () => {
     try {
       await api("markPickedUp", "POST", {
         bundleId: $("action-bundle-id").value.trim()
       });
 
       toast("Bundle marked as picked up.");
-      await refresh();
-    } catch (error) {
-      toast(error.message);
-    }
-  });
 
-  $("deliver-action").addEventListener("click", async () => {
+      await refresh();
+
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+
+  $("deliver-action").onclick = async () => {
     try {
       await api("markDelivered", "POST", {
         bundleId: $("action-bundle-id").value.trim(),
         handoverCode: $("handover-code").value.trim()
       });
 
-      toast("Delivery confirmed successfully.");
-      await refresh();
-    } catch (error) {
-      toast(error.message);
-    }
-  });
+      toast("Delivery confirmed.");
 
-  $("release-action").addEventListener("click", async () => {
+      await refresh();
+
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+
+  $("release-action").onclick = async () => {
+    const ok = confirm(
+      "Release this bundle claim? If you have already picked it up, confirm that all items are returned to inventory."
+    );
+
+    if (!ok) return;
+
     try {
       await api("releaseClaim", "POST", {
-        bundleId: $("action-bundle-id").value.trim()
+        bundleId: $("action-bundle-id").value.trim(),
+        itemsReturned: true
       });
 
-      toast("Claim released.");
+      toast("Bundle claim released.");
+
       await refresh();
-    } catch (error) {
-      toast(error.message);
+
+    } catch (e) {
+      toast(e.message);
     }
-  });
+  };
 }
 
-// ============================================
 // SHELTER
-// ============================================
 
-function renderShelterTools(area) {
+function renderShelter(area) {
+  const shelterId =
+    currentProfile.shelterId ||
+    currentProfile.shelterID ||
+    "";
+
+  const shelter = boardData.shelters.find(
+    s => (s.shelterId || s.id) === shelterId
+  );
+
   area.innerHTML = `
     <div class="panel">
-      <div class="eyebrow">SHELTER WORKSPACE</div>
+
+      <span class="eyebrow">SHELTER WORKSPACE</span>
+
       <h2>Update shelter requirements</h2>
 
+      ${shelter ? `
+        <p class="panel-sub">
+          ${escapeHTML(shelter.name || shelterId)}
+          · ${escapeHTML(shelter.area || "")}
+        </p>
+      ` : ""}
+
       <form id="need-form" class="action-form">
-        <label>Blankets required
-          <input type="number" name="needBlankets" min="0" required>
-        </label>
 
-        <label>Jackets required
-          <input type="number" name="needJackets" min="0" required>
-        </label>
-
-        <label>People
-          <input type="number" name="people" min="0" required>
+        <label>
+          Blankets required
+          <input type="number" name="needBlankets" min="0"
+            value="${escapeHTML(shelter?.needBlankets ?? 0)}" required>
         </label>
 
         <label>
-          <input type="checkbox" name="urgent">
-          Mark as urgent
+          Jackets required
+          <input type="number" name="needJackets" min="0"
+            value="${escapeHTML(shelter?.needJackets ?? 0)}" required>
         </label>
 
-        <button class="btn btn-orange">Update requirements</button>
+        <label>
+          People to support
+          <input type="number" name="people" min="0"
+            value="${escapeHTML(shelter?.people ?? 0)}" required>
+        </label>
+
+        <label>
+          <span>Priority</span>
+
+          <span>
+            <input type="checkbox" name="urgent"
+              ${shelter?.urgent ? "checked" : ""}>
+            Mark as urgent
+          </span>
+        </label>
+
+        <button class="btn btn-primary">
+          Save requirements
+        </button>
+
       </form>
+
     </div>
   `;
 
-  $("need-form").addEventListener("submit", async event => {
-    event.preventDefault();
+  $("need-form").onsubmit = async e => {
+    e.preventDefault();
 
-    const form = new FormData(event.target);
+    if (!shelterId) {
+      toast(
+        "Your shelter account has no shelter ID assigned. Please contact an administrator."
+      );
+      return;
+    }
+
+    const f = new FormData(e.target);
 
     try {
       await api("updateNeed", "POST", {
-        needBlankets: Number(form.get("needBlankets")),
-        needJackets: Number(form.get("needJackets")),
-        people: Number(form.get("people")),
-        urgent: form.get("urgent") === "on"
+        shelterId,
+        needBlankets: Number(f.get("needBlankets")),
+        needJackets: Number(f.get("needJackets")),
+        people: Number(f.get("people")),
+        urgent: f.get("urgent") === "on"
       });
 
       toast("Shelter requirements updated.");
+
       await refresh();
-    } catch (error) {
-      toast(error.message);
+
+    } catch (err) {
+      toast(err.message);
     }
-  });
+  };
 }
 
-// ============================================
 // ADMIN
-// ============================================
 
-function renderAdminTools(area) {
+function renderAdmin(area) {
   area.innerHTML = `
     <div class="panel">
-      <div class="eyebrow">ADMIN WORKSPACE</div>
+
+      <span class="eyebrow">ADMIN WORKSPACE</span>
+
       <h2>Support request management</h2>
-      <button class="btn btn-outline" id="support-load">
+
+      <p class="panel-sub">
+        Review incoming questions, problems and complaints.
+      </p>
+
+      <button class="btn btn-primary" id="support-load">
         Load support requests
       </button>
-      <div id="support-list"></div>
+
+      <div id="support-list" class="shelter-list"
+        style="margin-top:15px"></div>
+
     </div>
   `;
 
-  $("support-load").addEventListener("click", loadSupportRequests);
+  $("support-load").onclick = loadSupportRequests;
 }
 
 async function loadSupportRequests() {
   const box = $("support-list");
 
+  box.innerHTML = '<p class="muted">Loading requests…</p>';
+
   try {
-    const result = await api("getAllSupportRequests");
+    const r = await api("getAllSupportRequests");
+    const items = r.requests || [];
 
-    const requests = result.requests || [];
-
-    if (!requests.length) {
-      box.innerHTML = `<p class="muted">No support requests found.</p>`;
+    if (!items.length) {
+      box.innerHTML = `
+        <div class="empty-state">
+          No support requests found.
+        </div>
+      `;
       return;
     }
 
-    box.innerHTML = requests.map(request => `
-      <div class="need-row">
-        <strong>${escapeHTML(request.subject || request.requestId)}</strong>
-        <small>${escapeHTML(request.category || "")}</small>
-        <p>${escapeHTML(request.description || "")}</p>
-        <small>Status: ${escapeHTML(request.status || "Pending")}</small>
-      </div>
+    box.innerHTML = items.map(x => `
+      <article class="need-row">
+
+        <strong>${escapeHTML(x.subject || x.requestId)}</strong>
+
+        <small>
+          ${escapeHTML(x.category || "")}
+          · ${escapeHTML(x.status || "Pending")}
+        </small>
+
+        <p>${escapeHTML(x.description || "")}</p>
+
+        <label class="muted">
+          Update status
+
+          <select data-request="${escapeHTML(x.requestId)}"
+            class="support-status">
+
+            <option>Pending</option>
+            <option>Under Review</option>
+            <option>Resolved</option>
+            <option>Rejected</option>
+
+          </select>
+        </label>
+
+        <button class="btn btn-outline support-update"
+          data-id="${escapeHTML(x.requestId)}"
+          style="margin-top:9px">
+          Save status
+        </button>
+
+      </article>
     `).join("");
 
-  } catch (error) {
-    box.textContent = error.message;
+    box.querySelectorAll(".support-update").forEach(b => {
+      b.onclick = async () => {
+        const id = b.dataset.id;
+
+        const status = box.querySelector(
+          `[data-request="${CSS.escape(id)}"]`
+        ).value;
+
+        try {
+          await api("updateSupportRequest", "POST", {
+            requestId: id,
+            status
+          });
+
+          toast("Support request updated.");
+
+          await loadSupportRequests();
+
+        } catch (e) {
+          toast(e.message);
+        }
+      };
+    });
+
+  } catch (e) {
+    box.textContent = e.message;
   }
 }
 
-// ============================================
 // DASHBOARD RENDERING
-// ============================================
 
-function renderBundles(bundles) {
-  const container = $("bundle-list");
-  if (!container) return;
+function renderBundles(items) {
+  const c = $("bundle-list");
 
-  setText("bundle-count", `${bundles.length} bundles`);
+  if (!c) return;
 
-  if (!bundles.length) {
-    container.innerHTML = `
+  setText("bundle-count", `${items.length} bundles`);
+
+  if (!items.length) {
+    c.innerHTML = `
       <div class="empty-state">
-        <strong>No bundles available</strong>
+        <strong>No bundles yet</strong>
         <p>New donation bundles will appear here.</p>
       </div>
     `;
     return;
   }
 
-  container.innerHTML = bundles.map(bundle => {
-    const id = bundle.bundleId || bundle.id;
-    const status = bundle.status || "available";
+  c.innerHTML = items.map(b => {
+    const id = b.bundleId || b.id;
+    const status = b.status || "available";
 
     return `
-      <div class="bundle-row">
+      <article class="bundle-row">
+
         <div>
           <strong>${escapeHTML(id)}</strong>
+
           <small>
-            ${escapeHTML(bundle.pointName || bundle.pointId || "Collection point")}
+            ${escapeHTML(b.pointName || b.pointId || "Collection point")}
           </small>
+
           <span class="status ${escapeHTML(status)}">
-            ${escapeHTML(status.replace("_", " "))}
+            ${escapeHTML(status.replaceAll("_", " "))}
           </span>
         </div>
 
         <div class="bundle-qty">
-          <b>${escapeHTML(bundle.blankets ?? 0)} blankets</b>
-          ${escapeHTML(bundle.jackets ?? 0)} jackets
+          <b>${escapeHTML(b.blankets ?? 0)} blankets</b>
+          ${escapeHTML(b.jackets ?? 0)} jackets
         </div>
-      </div>
+
+      </article>
     `;
   }).join("");
 }
 
-function renderShelters(shelters) {
-  const container = $("shelter-list");
-  if (!container) return;
+function renderShelters(items) {
+  const c = $("shelter-list");
 
-  if (!shelters.length) {
-    container.innerHTML = `
+  if (!c) return;
+
+  if (!items.length) {
+    c.innerHTML = `
       <div class="empty-state compact">
-        <strong>No shelter data</strong>
+        No shelter data available.
       </div>
     `;
     return;
   }
 
-  container.innerHTML = shelters.map(shelter => `
-    <div class="need-row">
-      ${shelter.urgent ? '<span class="urgent">URGENT</span>' : ""}
-      <strong>${escapeHTML(shelter.name || shelter.shelterId)}</strong>
-      <small>${escapeHTML(shelter.area || "")}</small>
+  c.innerHTML = items.map(s => `
+    <article class="need-row">
+
+      ${s.urgent ? `
+        <span class="urgent">URGENT PRIORITY</span>
+      ` : ""}
+
+      <strong>
+        ${escapeHTML(s.name || s.shelterId || s.id)}
+      </strong>
+
+      <small>${escapeHTML(s.area || "")}</small>
+
       <small>
-        Blankets needed: ${escapeHTML(shelter.needBlankets ?? 0)}
-        · Jackets needed: ${escapeHTML(shelter.needJackets ?? 0)}
+        Blankets: ${escapeHTML(s.needBlankets ?? 0)}
+        · Jackets: ${escapeHTML(s.needJackets ?? 0)}
       </small>
-      <small>People: ${escapeHTML(shelter.people ?? 0)}</small>
-    </div>
+
+      <small>
+        People: ${escapeHTML(s.people ?? 0)}
+      </small>
+
+    </article>
   `).join("");
 }
 
-function renderActivity(logs) {
-  const container = $("activity-list");
-  if (!container) return;
+function renderActivity(items) {
+  const c = $("activity-list");
 
-  if (!logs.length) {
-    container.innerHTML = `
+  if (!c) return;
+
+  if (!items.length) {
+    c.innerHTML = `
       <div class="empty-state compact">
-        <strong>No recent activity</strong>
+        No recent activity available.
       </div>
     `;
     return;
   }
 
-  container.innerHTML = logs.map(log => `
+  c.innerHTML = items.map(x => `
     <div class="activity-row">
+
       <span class="activity-dot"></span>
+
       <div>
-        <strong>${escapeHTML(log.action || log.event || "Activity")}</strong>
+        <strong>
+          ${escapeHTML(x.action || x.event || "Activity")}
+        </strong>
+
         <small>
-          ${escapeHTML(log.description || log.message || log.timestamp || "")}
+          ${escapeHTML(
+            x.description || x.message || x.timestamp || ""
+          )}
         </small>
       </div>
+
     </div>
   `).join("");
 }
 
-// ============================================
-// STATISTICS
-// ============================================
-
-function renderStats(statistics) {
-  setText("stat-total", statistics.totalBundles ?? 0);
-  setText("stat-available", statistics.availableBundles ?? 0);
-  setText("stat-delivered", statistics.deliveredBundles ?? 0);
-  setText("stat-urgent", statistics.urgentShelters ?? 0);
+function renderStats(s) {
+  setText("stat-total", s.totalBundles ?? 0);
+  setText("stat-available", s.availableBundles ?? 0);
+  setText("stat-delivered", s.deliveredBundles ?? 0);
+  setText("stat-urgent", s.urgentShelters ?? 0);
 }
 
-// ============================================
 // SMART MATCHING
-// ============================================
 
 async function findMatches() {
-  const container = $("match-results");
+  const c = $("match-results");
+
+  if (!c) return;
 
   try {
     if (!isAdmin() && !isVolunteer()) {
-      throw new Error("Smart matching is available to admins and volunteers.");
+      throw Error(
+        "Smart matching is available to admins and volunteers."
+      );
     }
 
-    container.innerHTML = `<span class="muted">Finding matches...</span>`;
+    c.innerHTML =
+      '<p class="muted">Finding the best matches…</p>';
 
-    const result = await api("getMatches");
+    const r = await api("getMatches");
 
-    const recommendations = result.recommendations || [];
+    const items = r.recommendations || [];
 
-    if (!recommendations.length) {
-      container.innerHTML =
-        `<span class="muted">No matching recommendations available.</span>`;
+    if (!items.length) {
+      c.innerHTML = `
+        <div class="empty-state">
+          No matching recommendations available right now.
+        </div>
+      `;
       return;
     }
 
-    container.innerHTML = recommendations.map(item => `
-      <div class="match-item">
+    c.innerHTML = items.map(x => `
+      <article class="match-item">
+
         <div>
-          <strong>${escapeHTML(item.bundleId)}</strong>
+          <strong>${escapeHTML(x.bundleId)}</strong>
+
           <p>
             Recommended shelter:
-            ${escapeHTML(item.recommendedShelter || item.shelterId)}
+            ${escapeHTML(x.recommendedShelter || x.shelterId)}
           </p>
-          <small>${escapeHTML(item.priority || "")}</small>
+
+          <small>
+            ${escapeHTML(x.priority || "Suggested match")}
+          </small>
         </div>
 
         <div>
-          <strong>Score: ${escapeHTML(item.score ?? "—")}</strong>
+          <strong>
+            Match score: ${escapeHTML(x.score ?? "—")}
+          </strong>
+
           <p>
-            ${escapeHTML(item.recommendedQuantities?.blankets ?? 0)}
+            ${escapeHTML(x.recommendedQuantities?.blankets ?? 0)}
             blankets ·
-            ${escapeHTML(item.recommendedQuantities?.jackets ?? 0)}
+            ${escapeHTML(x.recommendedQuantities?.jackets ?? 0)}
             jackets
           </p>
         </div>
-      </div>
+
+      </article>
     `).join("");
 
-  } catch (error) {
-    container.textContent = error.message;
+  } catch (e) {
+    c.textContent = e.message;
   }
 }
 
-// ============================================
-// MAIN REFRESH
-// ============================================
+// REFRESH DASHBOARD
 
 async function refresh() {
   const token = localStorage.getItem("access_token");
@@ -885,81 +1061,101 @@ async function refresh() {
 
     if (!active) return;
 
-    renderRoleWorkspace();
-
     const board = await api("getBoard", "GET");
 
-    // IMPORTANT:
-    // Backend returns separate arrays, not board.items.
     boardData = {
       points: board.points || [],
       shelters: board.shelters || [],
       bundles: board.bundles || []
     };
 
+    renderRoleWorkspace();
+
     renderBundles(boardData.bundles);
     renderShelters(boardData.shelters);
 
-    // Admin-only endpoints
     if (isAdmin()) {
       try {
-        const stats = await api("getStats", "GET");
-        renderStats(stats.statistics || {});
-      } catch (error) {
-        console.error("Statistics error:", error);
+        const s = await api("getStats", "GET");
+
+        renderStats(s.statistics || {});
+
+      } catch (e) {
+        console.warn("Stats:", e.message);
       }
 
       try {
-        const activity = await api("getActivityLogs", "GET");
-        renderActivity(activity.logs || []);
-      } catch (error) {
-        console.error("Activity error:", error);
+        const a = await api("getActivityLogs", "GET");
+
+        renderActivity(a.logs || []);
+
+      } catch (e) {
+        renderActivity([]);
+
+        console.warn("Activity:", e.message);
       }
+
     } else {
-      setText("stat-total", board.totalBundles ?? boardData.bundles.length);
-      setText(
-        "stat-available",
-        boardData.bundles.filter(item => item.status === "available").length
-      );
-      setText(
-        "stat-delivered",
-        boardData.bundles.filter(item => item.status === "delivered").length
-      );
-      setText(
-        "stat-urgent",
-        boardData.shelters.filter(item => item.urgent).length
-      );
+      renderStats({
+        totalBundles:
+          board.totalBundles ?? boardData.bundles.length,
+
+        availableBundles:
+          boardData.bundles.filter(
+            x => x.status === "available"
+          ).length,
+
+        deliveredBundles:
+          boardData.bundles.filter(
+            x => x.status === "delivered"
+          ).length,
+
+        urgentShelters:
+          boardData.shelters.filter(
+            x => x.urgent
+          ).length
+      });
 
       renderActivity([]);
     }
 
-    toast("Dashboard updated.");
+  } catch (e) {
+    console.error("Dashboard:", e);
 
-  } catch (error) {
-    console.error("Dashboard error:", error);
-    toast(error.message);
+    toast(e.message);
   }
 }
 
-// ============================================
 // EVENT LISTENERS
-// ============================================
 
 $("login-btn")?.addEventListener("click", login);
+
 $("logout-btn")?.addEventListener("click", logout);
+
 $("refresh-btn")?.addEventListener("click", refresh);
+
 $("match-btn")?.addEventListener("click", findMatches);
 
-// ============================================
+document.querySelectorAll(".nav-link").forEach(a => {
+  a.addEventListener("click", () => {
+    document.querySelectorAll(".nav-link").forEach(x => {
+      x.classList.remove("active");
+    });
+
+    a.classList.add("active");
+  });
+});
+
 // START APPLICATION
-// ============================================
 
 async function startApp() {
   try {
     await handleCallback();
-  } catch (error) {
-    console.error(error);
-    toast(error.message);
+
+  } catch (e) {
+    console.error(e);
+
+    toast(e.message);
   }
 
   await refresh();
