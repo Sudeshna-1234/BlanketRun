@@ -91,58 +91,80 @@ function showAccessRequest(){
 }
 
 function showPendingStatus(){
- const a=getWorkspace();
+    const area = getWorkspace();
 
- a.innerHTML=`
- <div class="panel">
-  <span class="eyebrow">ACCOUNT STATUS</span>
-  <h2>Your account is awaiting approval</h2>
-  <p id="approval-message" class="panel-sub">
-   Your request is waiting for administrator approval.
-  </p>
-  <button class="btn btn-primary" id="check-profile">
-   Check status again
-  </button>
- </div>`;
+    area.innerHTML = `
+        <div class="panel">
+            <span class="eyebrow">ACCOUNT STATUS</span>
+            <h2>Your account is awaiting approval</h2>
+            <p id="approval-message" class="panel-sub">
+                Your request is waiting for administrator approval.
+            </p>
+            <button class="btn btn-primary" id="check-profile">
+                Check status again
+            </button>
+        </div>
+    `;
 
- $("check-profile").onclick=async()=>{
-  const button=$("check-profile");
-  const message=$("approval-message");
+    $("check-profile").onclick = async function(){
+        const button = $("check-profile");
+        const message = $("approval-message");
 
-  button.disabled=true;
-  button.textContent="Checking...";
+        button.disabled = true;
+        button.textContent = "Checking...";
 
-  try{
-   const result=await api("getMyProfile","POST");
+        try {
+            const result = await api("getMyProfile", "POST");
 
-   if(!result.registered){
-    showAccessRequest();
-    toast("No access request found.");
-    return;
-   }
+            if (!result.registered) {
+                showAccessRequest();
+                return;
+            }
 
-   currentProfile=result.profile;
+            currentProfile = result.profile;
 
-   if(currentProfile.status==="active"){
-    toast("Your account has been approved!");
-    await refresh();
-   }else{
-    message.textContent="Your account is still pending approval. Please check again later.";
-    toast("Your account is still pending.");
-   }
+            if (currentProfile.status === "active") {
+                await refresh();
+            } else {
+                message.textContent =
+                    "Your account is still waiting for administrator approval.";
+            }
 
-  }catch(error){
-   message.textContent="Could not check status: "+error.message;
-   toast(error.message);
-  }finally{
-   if($("check-profile")){
-    $("check-profile").disabled=false;
-    $("check-profile").textContent="Check status again";
-   }
-  }
- };
+        } catch(error) {
+            message.textContent = "Error: " + error.message;
+        } finally {
+            if ($("check-profile")) {
+                $("check-profile").disabled = false;
+                $("check-profile").textContent = "Check status again";
+            }
+        }
+    };
 }
 
+async function loadProfile(){
+    try {
+        const result = await api("getMyProfile", "POST");
+
+        if (!result.registered) {
+            currentProfile = null;
+            showAccessRequest();
+            return false;
+        }
+
+        currentProfile = result.profile;
+
+        if (!currentProfile || currentProfile.status !== "active") {
+            showPendingStatus();
+            return false;
+        }
+
+        return true;
+
+    } catch(error) {
+        console.error("Profile loading error:", error);
+        throw error;
+    }
+}
 function renderRoleWorkspace(){
  const role=getRole(),area=getWorkspace();
  setText("user-label",currentProfile?.name||"BlanketRun user");
